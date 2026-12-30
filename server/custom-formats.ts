@@ -3,6 +3,17 @@
 const FIRST_STARTERS = [1, 152, 252, 387, 495, 650, 722, 810, 906];
 const LIMITED_TAGS = ['Sub-Legendary', 'Mythical', 'Ultra Beast'];
 
+// Mega Stones from Legends: Z-A. National Dex only accepts them when unbanned by name.
+const NEW_MEGA_STONES = [
+	'Absolite Z', 'Barbaracite', 'Baxcalibrite', 'Chandelurite', 'Chesnaughtite', 'Chimechite',
+	'Clefablite', 'Crabominite', 'Darkranite', 'Delphoxite', 'Dragalgite', 'Dragoninite', 'Drampanite',
+	'Eelektrossite', 'Emboarite', 'Excadrite', 'Falinksite', 'Feraligite', 'Floettite', 'Froslassite',
+	'Garchompite Z', 'Glimmoranite', 'Golisopite', 'Golurkite', 'Greninjite', 'Hawluchanite',
+	'Heatranite', 'Lucarionite Z', 'Magearnite', 'Malamarite', 'Meganiumite', 'Meowsticite',
+	'Pyroarite', 'Raichunite X', 'Raichunite Y', 'Scolipite', 'Scovillainite', 'Scraftinite',
+	'Skarmorite', 'Staraptite', 'Starminite', 'Tatsugirinite', 'Victreebelite', 'Zeraorite',
+];
+
 // One mechanic per player per battle. side.zMoveUsed is the simulator's own "no more
 // Z-Moves" flag, so it doubles as our "already used a mechanic" marker.
 function lockMechanics(side: Side) {
@@ -25,8 +36,10 @@ export const Formats: import('../sim/dex-formats').FormatList = [
 		name: "[Gen 9] National Dex Cobblemon",
 		desc: "National Dex, singles. Sem lendários de capa nem Arceus, no mínimo 1 inicial e no máximo 1 lendário/mítico/Ultra Beast. Cada jogador usa só uma mecânica por partida: Mega, Z-Move ou Terastal.",
 		mod: 'gen9',
-		ruleset: ['Standard NatDex', '!OHKO Clause', '!Evasion Clause', '!Sleep Clause Mod'],
-		banlist: ['Restricted Legendary', 'Arceus'],
+		// '+Future' has the Legends: Z-A Megas, which National Dex still leaves out
+		ruleset: ['Standard NatDex', '+Future', '!OHKO Clause', '!Evasion Clause', '!Sleep Clause Mod'],
+		unbanlist: ['Floette-Eternal', ...NEW_MEGA_STONES],
+		banlist: ['Restricted Legendary', 'Zygarde-Mega', 'Arceus'],
 		onBegin() {
 			this.add('rule', 'Uma Mecânica por Partida: cada jogador só pode usar Mega, Z-Move ou Terastal uma vez');
 		},

@@ -55,16 +55,51 @@
 
 	// The teambuilder lists only what the tier allows
 	window.CobblemonInit = function () {
+		var newMegas = {}, newStones = [];
+		for (var megaid in BattlePokedex) {
+			var mega = Dex.species.get(megaid);
+			if (mega.isNonstandard !== 'Future' || !mega.isMega) continue;
+			var from = toID(typeof mega.battleOnly === 'string' ? mega.battleOnly : mega.baseSpecies);
+			(newMegas[from] = newMegas[from] || []).push(mega.id);
+		}
+		for (var stoneid in BattleItems) {
+			var stone = BattleItems[stoneid];
+			if (stone.isNonstandard === 'Future' && stone.megaStone && stoneid !== 'zygardite') newStones.push(stoneid);
+		}
+		if (newMegas.floetteeternal) newMegas.floette = ['floetteeternal'].concat(newMegas.floetteeternal);
 		var proto = BattlePokemonSearch.prototype, getBaseResults = proto.getBaseResults;
 		proto.getBaseResults = function () {
 			var results = getBaseResults.apply(this, arguments);
 			if (!/cobblemon$/.test(this.format)) return results;
-			var rows = results.filter(function (row) {
+			// Add the Legends: Z-A Megas next to their base form: National Dex leaves them out
+			var listed = {}, all = [];
+			results.forEach(function (row) { if (row[0] === 'pokemon') listed[row[1]] = true; });
+			results.forEach(function (row) {
+				all.push(row);
+				if (row[0] !== 'pokemon') return;
+				(newMegas[row[1]] || []).forEach(function (id) { if (!listed[id]) all.push(['pokemon', id]); });
+			});
+			var rows = all.filter(function (row) {
 				if (row[0] !== 'pokemon') return true;
 				var species = Dex.species.get(row[1]), baseSpecies = Dex.species.get(species.baseSpecies);
 				return baseSpecies.tags.indexOf('Restricted Legendary') < 0 && baseSpecies.id !== 'arceus';
 			});
 			return rows.filter(function (row, i) { return row[0] !== 'header' || (rows[i + 1] && rows[i + 1][0] !== 'header'); });
+		};
+		// They are legal here, so do not label them "Illegal" as National Dex does
+		var getTier = proto.getTier;
+		proto.getTier = function (species) {
+			var tier = getTier.apply(this, arguments);
+			return tier === 'Illegal' && /cobblemon$/.test(this.format) ? (species.isMega ? 'Mega' : 'Forme') : tier;
+		};
+		// Their Mega Stones, too
+		var itemProto = BattleItemSearch.prototype, getItems = itemProto.getDefaultResults;
+		itemProto.getDefaultResults = function () {
+			var results = getItems.apply(this, arguments);
+			if (!/cobblemon$/.test(this.format)) return results;
+			var listed = {};
+			results.forEach(function (row) { listed[row[1]] = true; });
+			return results.concat([['header', 'Mega Stones (Legends: Z-A)']], newStones.filter(function (id) { return !listed[id]; }).map(function (id) { return ['item', id]; }));
 		};
 		// Our own server accepts names without a Showdown account
 		if (Config.cobblemonGuestNames) {
