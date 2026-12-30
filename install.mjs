@@ -11,4 +11,7 @@ rep('\t\tConfig.testclient = true;','\t\tConfig.testclient = true;\n\t\tConfig.c
 rep('<script src="js/battle-teams.js"></script>','<script src="cobblemon/sprites.js"></script>\n\t<script src="cobblemon/cobblemon.js"></script>\n\t<script src="js/battle-teams.js"></script>');
 rep('<script src="js/client-main.js"></script>','<script src="js/client-main.js"></script>\n\t<script>if (Config.defaultserver.host === "localhost") PS.server.protocol = "http";</script>');
 rep('<script src="js/battle-searchresults.js?"></script>','<script>CobblemonInit();</script>\n\t<script src="js/battle-searchresults.js?"></script>');
+// Preselect our tier instead of Random Battle
+const M=P+'/js/panel-mainmenu.js',js=fs.readFileSync(M,'utf8'),R=/"gen"\s*\+\s*Dex\.gen\s*\+\s*"randombattle"/;
+if(R.test(js))fs.writeFileSync(M,js.replace(R,'"gen9nationaldexcobblemon"'));else if(!js.includes('"gen9nationaldexcobblemon"'))throw Error('default format not found');
 fs.writeFileSync(P+'/index.html',h);console.log('ok',P+'/index.html');

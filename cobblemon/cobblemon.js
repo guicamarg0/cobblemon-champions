@@ -66,8 +66,6 @@
 			});
 			return rows.filter(function (row, i) { return row[0] !== 'header' || (rows[i + 1] && rows[i + 1][0] !== 'header'); });
 		};
-		// Preselect our tier until the player stars something else
-		if (!PS.prefs.starredformats) PS.prefs.starredformats = { gen9nationaldexcobblemon: true };
 		// Our own server accepts names without a Showdown account
 		if (Config.cobblemonGuestNames) {
 			PS.user.unsupportedTestclientLogin = PS.user.usesTestclientPopup = false;
