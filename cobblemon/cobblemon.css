@@ -54,3 +54,4 @@ html:not(.dark) .userlist, html:not(.dark) .battle-controls, html:not(.dark) .ch
 h3.moveselect, h3.switchselect, .movecontrols h3, .switchcontrols h3 { color: var(--crd); font-style: normal; }
 [class*="type-"], [class*="type-"] *, .type, .set-button *, .set-nickname * , .chat, .turn { border-radius: 0 !important; }
 .typetile, .typeicon  { border-radius: 0 !important; }
+img[src*="iconbeta"], img.mainmenu-logo { content: url(logo.svg); width: 48px; height: 48px; image-rendering: pixelated; }
