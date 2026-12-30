@@ -4,7 +4,7 @@ Red, white and blocky layer over the official Pokémon Showdown client, for the 
 `[Gen 9] National Dex Cobblemon`.
 
 - `cobblemon/` theme, sprite hooks and tier filter
-- `sprites/` 1,019 Pokémon and formes rendered from the Cobblemon models (front, back, icon sheet)
+- `sprites/` 1,300+ Pokémon and formes rendered from the Cobblemon, Mega Showdown and AllTheMons models (front, back, icon sheet)
 - `server/custom-formats.ts` the tier rules, goes in the server's `config/`
 - `test-mechanics.cjs` checks the one-mechanic-per-battle rule: `node test-mechanics.cjs build/server`
 - `tools/` renderer: `node plan.cjs && node plan-addon.cjs && node batch.mjs`
@@ -18,7 +18,7 @@ Anyone can then use any free name: fine among friends, not for a public server.
 ## Credits and licenses
 
 - Pokémon Showdown client: AGPL-3.0. The code here follows the same license; changes must stay public.
-- Full sprite credits, including Mega Showdown models: `sprites/CREDITS.md`
+- Full sprite credits, by artist, including Mega Showdown and AllTheMons: `sprites/CREDITS.md`
 - Pokémon models and textures: the Cobblemon team, https://gitlab.com/cable-mc/cobblemon-assets,
   CC BY-NC 3.0. **Modified**: rendered from 3D models to 2D images. No commercial use.
 - Fan project, not affiliated with Cobblemon, Smogon, Nintendo, Game Freak or The Pokémon Company.
