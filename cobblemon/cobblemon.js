@@ -1,0 +1,75 @@
+/* Cobblemon Champions: sprites, icons and tier filter on top of the Pokemon Showdown client. AGPL-3.0. */
+(function () {
+	var ids = window.CobblemonSprites || [], index = {}, COLS = 32, base = 'cobblemon/sprites/';
+	for (var i = 0; i < ids.length; i++) index[ids[i]] = i;
+	var has = function (id) { return Object.prototype.hasOwnProperty.call(index, id); };
+
+	// Battle sprites
+	var getSpriteData = Dex.getSpriteData;
+	Dex.getSpriteData = function (pokemon, isFront, options) {
+		var data = getSpriteData.apply(this, arguments);
+		var name = pokemon && pokemon.getSpeciesForme ? pokemon.getSpeciesForme() : pokemon;
+		var species = Dex.species.get(name);
+		if (!has(species.spriteid)) return data;
+		var size = Math.round(Math.max(88, Math.min(150, 74 + 30 * Math.log2(1 + (species.heightm || 1)))));
+		if (options && options.dynamax) size *= 1.5;
+		data.w = data.h = size;
+		data.y = 0;
+		data.url = base + (isFront ? 'front/' : 'back/') + species.spriteid + '.webp';
+		data.pixelated = false;
+		return data;
+	};
+
+	// Small icons (40x30, drawn from a 2x sheet)
+	var getPokemonIcon = Dex.getPokemonIcon;
+	Dex.getPokemonIcon = function (pokemon) {
+		var original = getPokemonIcon.apply(this, arguments);
+		if (!pokemon || (typeof pokemon === 'string' && pokemon.slice(0, 8) === 'pokeball')) return original;
+		var name = typeof pokemon === 'string' ? pokemon : pokemon.speciesForme || pokemon.species || '';
+		if (pokemon.volatiles && pokemon.volatiles.formechange && !pokemon.volatiles.transform) name = pokemon.volatiles.formechange[1];
+		var id = Dex.species.get(name).spriteid;
+		if (!has(id)) return original;
+		var n = index[id];
+		return 'background:transparent url(' + base + 'icons.webp) no-repeat scroll -' + n % COLS * 40 + 'px -' + Math.floor(n / COLS) * 30 +
+			'px / ' + COLS * 40 + 'px auto' + (pokemon.fainted ? ';opacity:.3;filter:grayscale(100%) brightness(.5)' : '');
+	};
+
+	// Teambuilder sprites
+	var getTeambuilderSprite = Dex.getTeambuilderSprite;
+	Dex.getTeambuilderSprite = function (pokemon, dex, xOffset, yOffset) {
+		if (!pokemon) return '';
+		var id = Dex.species.get(pokemon.species || pokemon).spriteid;
+		if (!has(id)) return getTeambuilderSprite.apply(this, arguments);
+		return 'background-image:url(' + base + 'front/' + id + '.webp);background-position:' + (26 + (xOffset || 0)) + 'px ' + (18 + (yOffset || 0)) +
+			'px;background-repeat:no-repeat;background-size:68px';
+	};
+
+	// Square type labels
+	var COLORS = { Normal: '#8f8a80', Fire: '#e2592a', Water: '#3478d4', Electric: '#d9a800', Grass: '#3f9440', Ice: '#3fa3b0', Fighting: '#b8302a', Poison: '#8f3fa8', Ground: '#a87832', Flying: '#6d86cf', Psychic: '#dc4a7c', Bug: '#7c8f1e', Rock: '#8d7a45', Ghost: '#5f4a8c', Dragon: '#4a44c4', Dark: '#4c403b', Steel: '#647f8c', Fairy: '#cf6bab', Stellar: '#3f7f9c' };
+	var getTypeIcon = Dex.getTypeIcon;
+	Dex.getTypeIcon = function (type, b) {
+		var name = Dex.types.get(type).name;
+		if (!COLORS[name]) return getTypeIcon.apply(this, arguments);
+		return '<span class="cobble-type' + (b ? ' b' : '') + '" style="background:' + COLORS[name] + '">' + name.slice(0, 8) + '</span>';
+	};
+
+	// The teambuilder lists only what the tier allows
+	window.CobblemonInit = function () {
+		var proto = BattlePokemonSearch.prototype, getBaseResults = proto.getBaseResults;
+		proto.getBaseResults = function () {
+			var results = getBaseResults.apply(this, arguments);
+			if (!/cobblemon$/.test(this.format)) return results;
+			var rows = results.filter(function (row) {
+				if (row[0] !== 'pokemon') return true;
+				var species = Dex.species.get(row[1]), baseSpecies = Dex.species.get(species.baseSpecies);
+				return baseSpecies.tags.indexOf('Restricted Legendary') < 0 && baseSpecies.id !== 'arceus';
+			});
+			return rows.filter(function (row, i) { return row[0] !== 'header' || (rows[i + 1] && rows[i + 1][0] !== 'header'); });
+		};
+		// Our own server accepts names without a Showdown account
+		if (Config.cobblemonGuestNames) {
+			PS.user.unsupportedTestclientLogin = PS.user.usesTestclientPopup = false;
+			PS.user.login = function (name) { this.registered = null; PS.send('/trn ' + name + ',0,'); };
+		}
+	};
+})();

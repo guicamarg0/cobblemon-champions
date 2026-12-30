@@ -1,0 +1,55 @@
+<!DOCTYPE html><body style="margin:0"><script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js"}}</script>
+<script type="module">
+import * as THREE from 'three';
+// Renders a Bedrock geometry (.geo.json) + texture, posed at one moment of an animation, to a transparent PNG.
+const D=Math.PI/180, R=new THREE.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true});
+document.body.append(R.domElement);
+const num=(v,t)=>{ if(typeof v==='number')return v; if(typeof v!=='string')return 0;
+  try{ const s=v.toLowerCase().replace(/\bquery\./g,'q.').replace(/;\s*$/,'');
+    const m={sin:x=>Math.sin(x*D),cos:x=>Math.cos(x*D),abs:Math.abs,min:Math.min,max:Math.max,clamp:(x,a,b)=>Math.min(b,Math.max(a,x)),pow:Math.pow,sqrt:Math.sqrt,floor:Math.floor,round:Math.round,ceil:Math.ceil,mod:(a,b)=>a%b,lerp:(a,b,c)=>a+(b-a)*c,pi:Math.PI,exp:Math.exp};
+    const q=new Proxy({anim_time:t,life_time:t},{get:(o,k)=>o[k]??0});
+    if(!/^[\w\s.+\-*/%(),?:<>=!&|]*$/.test(s))return 0;
+    const r=+new Function('math','q','v','variable','return ('+s+')')(m,q,{}, {}); return isFinite(r)?r:0 }catch{return 0} };
+const vec=(x,t)=>{ if(x==null)return null; if(Array.isArray(x))return x.map(v=>num(v,t)); if(typeof x!=='object'){const n=num(x,t);return[n,n,n]}
+  if(x.vector)return vec(x.vector,t); if(x.post||x.pre)return vec(x.post??x.pre,t);
+  const k=Object.keys(x).filter(a=>!isNaN(a)).sort((a,b)=>a-b); if(!k.length)return null;
+  let a=k[0],b=k[0]; for(const i of k)if(+i<=t){a=i;b=i}else{b=i;break}
+  const A=vec(x[a],t),B=vec(x[b]?.pre??x[b],t); if(!A||!B||a===b)return A; const f=(t-a)/(b-a); return A.map((v,i)=>v+(B[i]-v)*f) };
+const face=(P,U,pos,uv)=>{ for(const i of [0,1,2,0,2,3]){pos.push(...P[i]);uv.push(...U[i])} };
+function cube(c,tw,th,mirrorBone){ const g=c.inflate||0,[ox,oy,oz]=c.origin,[w,h,d]=c.size;
+  const x0=-(ox+w)-g,x1=-ox+g,y0=oy-g,y1=oy+h+g,z0=oz-g,z1=oz+d+g,pos=[],uv=[]; // bedrock X is mirrored
+  const q={north:[[x1,y1,z0],[x0,y1,z0],[x0,y0,z0],[x1,y0,z0]],south:[[x0,y1,z1],[x1,y1,z1],[x1,y0,z1],[x0,y0,z1]],east:[[x0,y1,z0],[x0,y1,z1],[x0,y0,z1],[x0,y0,z0]].map(p=>p),west:[[x1,y1,z1],[x1,y1,z0],[x1,y0,z0],[x1,y0,z1]],up:[[x1,y1,z1],[x0,y1,z1],[x0,y1,z0],[x1,y1,z0]],down:[[x1,y0,z0],[x0,y0,z0],[x0,y0,z1],[x1,y0,z1]]};
+  let F={}; const W=Math.floor(w),H=Math.floor(h),L=Math.floor(d);
+  if(Array.isArray(c.uv)){const[u,v]=c.uv,m=c.mirror??mirrorBone; F={east:[u,v+L,L,H],north:[u+L,v+L,W,H],west:[u+L+W,v+L,L,H],south:[u+2*L+W,v+L,W,H],up:[u+L,v,W,L],down:[u+L+W,v+L,W,-L]};
+    if(m){for(const k in F){const f=F[k];F[k]=[f[0]+f[2],f[1],-f[2],f[3]]} [F.east,F.west]=[F.west,F.east]}}
+  else for(const k in c.uv||{}){const f=c.uv[k];if(!f)continue;const s=f.uv_size||[k=='east'||k=='west'?d:w,k=='up'||k=='down'?d:h];F[k]=[f.uv[0],f.uv[1],s[0],s[1]]; if(k=='up'||k=='down')F[k]=[f.uv[0],f.uv[1],s[0],s[1]]}
+  for(const k in F){const[u,v,a,b]=F[k];if(!q[k]||!a||!b)continue;let U=[[u,v],[u+a,v],[u+a,v+b],[u,v+b]].map(([a,b])=>[a/tw,1-b/th]);
+    // viewed from outside: north/south/east/west run left to right
+    face(q[k],U,pos,uv)}
+  const G=new THREE.BufferGeometry();G.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));G.setAttribute('uv',new THREE.Float32BufferAttribute(uv,2));G.computeVertexNormals();return G }
+const rot=(o,r)=>{o.rotation.order='ZYX';o.rotation.set(-r[0]*D,-r[1]*D,r[2]*D)}; 
+async function tex(u){const t=await new THREE.TextureLoader().loadAsync(u);t.magFilter=t.minFilter=THREE.NearestFilter;t.generateMipmaps=false;t.colorSpace=THREE.SRGBColorSpace;return t}
+window.build=async({geo,texture,anims,animName,t=0})=>{ const G=(await(await fetch(geo)).json())['minecraft:geometry'][0],T=await tex(texture);
+  let A={}; if(anims&&animName){const j=await(await fetch(anims)).json();A=j.animations[animName]?.bones||{}}
+  const low={};for(const k in A)low[k.toLowerCase()]=A[k];
+  const mat=new THREE.MeshBasicMaterial({map:T,alphaTest:.1,transparent:true,side:THREE.DoubleSide,vertexColors:false});
+  const lit=new THREE.MeshLambertMaterial({map:T,alphaTest:.1,transparent:true,side:THREE.DoubleSide});
+  const B={},P={},root=new THREE.Group(); const tw=G.description.texture_width,th=G.description.texture_height;
+  for(const b of G.bones||[]){const o=new THREE.Group();B[b.name.toLowerCase()]=o;const p=b.pivot||[0,0,0];P[b.name.toLowerCase()]=[-p[0],p[1],p[2]]}
+  for(const b of G.bones||[]){const n=b.name.toLowerCase(),o=B[n],p=P[n],par=b.parent&&B[b.parent.toLowerCase()],pp=par?P[b.parent.toLowerCase()]:[0,0,0],a=low[n]||{};
+    const ap=vec(a.position,t)||[0,0,0],ar=vec(a.rotation,t)||[0,0,0],as=vec(a.scale,t),r=b.rotation||[0,0,0];
+    o.position.set(p[0]-pp[0]-ap[0],p[1]-pp[1]+ap[1],p[2]-pp[2]+ap[2]); rot(o,r.map((v,i)=>v+ar[i])); if(as)o.scale.set(...as.map(v=>v||1e-4));
+    (par||root).add(o);
+    for(const c of b.cubes||[]){const m=new THREE.Mesh(cube(c,tw,th,b.mirror),lit),cp=c.pivot?[-c.pivot[0],c.pivot[1],c.pivot[2]]:p,h=new THREE.Group();
+      m.position.set(-cp[0],-cp[1],-cp[2]);h.position.set(cp[0]-p[0],cp[1]-p[1],cp[2]-p[2]);if(c.rotation)rot(h,c.rotation);h.add(m);o.add(h)}}
+  return root };
+window.shot=(root,{yaw=-35,pitch=12,size=192,pad=4})=>{ const S=new THREE.Scene();S.add(root);S.add(new THREE.AmbientLight(0xffffff,2.1));
+  const cam=new THREE.OrthographicCamera(-1,1,1,-1,.1,4000),y=yaw*D,p=pitch*D; const dir=new THREE.Vector3(Math.sin(y)*Math.cos(p),Math.sin(p),-Math.cos(y)*Math.cos(p));
+  const L=new THREE.DirectionalLight(0xffffff,1.9);L.position.copy(dir).multiplyScalar(100).add(new THREE.Vector3(30,120,0));S.add(L);
+  cam.position.copy(dir).multiplyScalar(1000);cam.lookAt(0,0,0);cam.updateMatrixWorld();root.updateMatrixWorld(true);
+  const bb=new THREE.Box3(),v=new THREE.Vector3(),inv=cam.matrixWorldInverse.copy(cam.matrixWorld).invert();
+  root.traverse(m=>{if(!m.isMesh)return;const a=m.geometry.attributes.position;for(let i=0;i<a.count;i++)bb.expandByPoint(v.fromBufferAttribute(a,i).applyMatrix4(m.matrixWorld).applyMatrix4(inv))});
+  const cx=(bb.min.x+bb.max.x)/2,cy=(bb.min.y+bb.max.y)/2,s=Math.max(bb.max.x-bb.min.x,bb.max.y-bb.min.y)/2*(size/(size-2*pad));
+  cam.left=cx-s;cam.right=cx+s;cam.bottom=cy-s;cam.top=cy+s;cam.updateProjectionMatrix();R.setSize(size,size,false);R.setClearColor(0,0);R.render(S,cam);return R.domElement.toDataURL('image/png') };
+window.ready=true;
+</script>
